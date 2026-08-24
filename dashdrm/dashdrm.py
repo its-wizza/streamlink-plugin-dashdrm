@@ -673,6 +673,14 @@ class DASHStreamDRM(DASHStream):
 
     __shortname__ = "dashdrm"
 
+    # FFmpeg's decryption_key input option is not supported by these
+    # demuxers/containers.
+    FFMPEG_UNSUPPORTED_DECRYPTION_MIME_SUBTYPES = {
+        "webm",
+        "x-matroska",
+        "x-matroska-3d",
+    }
+
     @staticmethod
     def parse_mpd(session, manifest: str, mpd_params: Mapping[str, Any]) -> MPD:
         node = parse_xml(manifest, ignore_ns=True)
@@ -753,6 +761,18 @@ class DASHStreamDRM(DASHStream):
                         raise PluginError(f"{source} is protected by DRM but no key given")
                     else:
                         log.debug(f"{source} is protected by DRM")
+
+                if rep.encrypted:
+                    mime_subtype = rep.mimeType.partition("/")[2].lower()
+                    if mime_subtype in cls.FFMPEG_UNSUPPORTED_DECRYPTION_MIME_SUBTYPES:
+                        log.debug(
+                            "Ignoring encrypted representation %s (%s): "
+                            "FFmpeg does not support decryption of this container format",
+                            rep.ident,
+                            rep.mimeType,
+                        )
+                        continue
+
                 if rep.mimeType.startswith("video"):
                     video.append(rep)
                 elif rep.mimeType.startswith("audio"):  # pragma: no branch
@@ -959,7 +979,7 @@ class DASHStreamDRM(DASHStream):
             if cp.default_KID:
                 return cp.default_KID.replace("-", "").lower()
 
-        # Fallback to init segment
+        # Fallback to init segment (only works for MP4)
         init = DASHStreamDRM._fetch_init_segment(session, rep, init_cache)
 
         if init is None:
