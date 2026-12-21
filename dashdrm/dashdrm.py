@@ -673,12 +673,9 @@ class DASHStreamDRM(DASHStream):
 
     __shortname__ = "dashdrm"
 
-    # FFmpeg's decryption_key input option is not supported by these
-    # demuxers/containers.
-    FFMPEG_UNSUPPORTED_DECRYPTION_MIME_SUBTYPES = {
-        "webm",
-        "x-matroska",
-        "x-matroska-3d",
+    # FFmpeg's decryption_key input option is supported by these demuxers/containers.
+    FFMPEG_SUPPORTED_DECRYPTION_MIME_SUBTYPES = {
+        "mp4",
     }
 
     @staticmethod
@@ -764,7 +761,7 @@ class DASHStreamDRM(DASHStream):
 
                 if rep.encrypted:
                     mime_subtype = rep.mimeType.partition("/")[2].lower()
-                    if mime_subtype in cls.FFMPEG_UNSUPPORTED_DECRYPTION_MIME_SUBTYPES:
+                    if mime_subtype not in cls.FFMPEG_SUPPORTED_DECRYPTION_MIME_SUBTYPES:
                         log.debug(
                             "Ignoring encrypted representation %s (%s): "
                             "FFmpeg does not support decryption of this container format",
